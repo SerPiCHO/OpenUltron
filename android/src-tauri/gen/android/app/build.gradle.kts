@@ -13,10 +13,30 @@ val tauriProperties = Properties().apply {
         propFile.inputStream().use { load(it) }
     }
 }
+val releaseSigning = listOf(
+    System.getenv("TOMRIS_KEYSTORE_PATH"),
+    System.getenv("TOMRIS_KEYSTORE_PASSWORD"),
+    System.getenv("TOMRIS_KEY_ALIAS"),
+    System.getenv("TOMRIS_KEY_PASSWORD"),
+)
+val hasReleaseSigning = releaseSigning.any { !it.isNullOrBlank() }
+require(!hasReleaseSigning || releaseSigning.all { !it.isNullOrBlank() }) {
+    "Tomris release signing requires the keystore path, store password, alias, and key password."
+}
 
 android {
     compileSdk = 37
     namespace = "com.ultron.phone"
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("tomrisRelease") {
+                storeFile = file(releaseSigning[0]!!)
+                storePassword = releaseSigning[1]
+                keyAlias = releaseSigning[2]
+                keyPassword = releaseSigning[3]
+            }
+        }
+    }
     defaultConfig {
         manifestPlaceholders["usesCleartextTraffic"] = "false"
         applicationId = "com.ultron.phone"
@@ -39,6 +59,7 @@ android {
             }
         }
         getByName("release") {
+            signingConfigs.findByName("tomrisRelease")?.let { signingConfig = it }
             optimization {
                enable = true
             }

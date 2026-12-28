@@ -14,6 +14,41 @@ The Ultron HUD on your phone. It runs in two modes and switches by itself:
 This is a test version: tested in an Android emulator, and run on real Xiaomi, Honor, Samsung, Motorola and Pixel phones. For this fork, download the APK artifact from a successful
 [Tomris APK workflow](https://github.com/SerPiCHO/OpenUltron/actions/workflows/tomris-apk.yml) run, or see Build.
 
+### Publish an in-app update from your fork
+
+The workflow builds a debug APK artifact by default. To publish an APK that the app's
+in-app updater can install:
+
+1. Create a long-lived Android signing keystore on your own computer and keep a secure
+   backup. Never commit or share the keystore or its passwords. Losing this key prevents
+   Android from accepting future updates signed by it.
+2. Add these repository Actions secrets in GitHub: `TOMRIS_KEYSTORE_BASE64`,
+   `TOMRIS_KEYSTORE_PASSWORD`, `TOMRIS_KEY_ALIAS`, and `TOMRIS_KEY_PASSWORD`.
+   `TOMRIS_KEYSTORE_BASE64` is the Base64-encoded keystore file.
+3. Increase `version` in `android/src-tauri/tauri.conf.json` for each release (for
+   example, from `1.0.8` to `1.0.9`) and commit that change.
+4. Run **Tomris APK** from Actions with **Publish a signed release for in-app updates**
+   enabled. The workflow signs the release APK with the configured key and publishes
+   `android-v<version>` to this fork. The phone updater only offers a newer version from
+   this repository.
+
+The first signed build cannot update an older debug-signed install. Uninstall that
+install before installing the first signed APK; this removes its local data, so pair the
+phone again and restore any settings or keys. Later releases must always use the same
+keystore.
+
+On Windows, create the keystore in PowerShell. Choose and securely save the passwords
+when prompted:
+
+```powershell
+keytool -genkeypair -v -keystore "$HOME\tomris-release.jks" -alias tomris -keyalg RSA -keysize 2048 -validity 10000
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\tomris-release.jks")) | Set-Clipboard
+```
+
+In the fork, open **Settings → Secrets and variables → Actions** and add each value as
+a repository secret. Use the same password for `TOMRIS_KEYSTORE_PASSWORD` and
+`TOMRIS_KEY_PASSWORD` if you chose the same one during key creation.
+
 ## Set up without a PC
 
 The first start asks how Ultron should think (later: Settings > **AI and keys**):

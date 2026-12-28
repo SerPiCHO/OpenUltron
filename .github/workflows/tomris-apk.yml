@@ -2,6 +2,12 @@ name: Tomris APK
 
 on:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Publish a signed release for in-app updates (requires signing secrets)
+        type: boolean
+        required: true
+        default: false
 
 permissions:
   contents: read
@@ -10,6 +16,8 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    outputs:
+      version: ${{ steps.release-settings.outputs.version }}
     steps:
       - uses: actions/checkout@v7
 
@@ -25,6 +33,29 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
+
+      - name: Validate signed release settings
+        id: release-settings
+        if: inputs.publish_release
+        env:
+          KEYSTORE_BASE64: ${{ secrets.TOMRIS_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.TOMRIS_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.TOMRIS_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.TOMRIS_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$KEYSTORE_BASE64" || -z "$KEYSTORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" ]]; then
+            echo "::error::Set TOMRIS_KEYSTORE_BASE64, TOMRIS_KEYSTORE_PASSWORD, TOMRIS_KEY_ALIAS, and TOMRIS_KEY_PASSWORD in GitHub Actions secrets."
+            exit 1
+          fi
+          version=$(node -e "console.log(JSON.parse(require('fs').readFileSync('android/src-tauri/tauri.conf.json', 'utf8')).version)")
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The Android Tauri version must be a stable x.y.z version; got '$version'."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/tomris-release.jks"
+          test -s "$RUNNER_TEMP/tomris-release.jks"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Turkce ve Tomris Hatun
         run: |
@@ -86,13 +117,63 @@ jobs:
 
       - name: APK derle
         working-directory: android
+        env:
+          PUBLISH_RELEASE: ${{ inputs.publish_release }}
+          VERSION: ${{ steps.release-settings.outputs.version }}
+          TOMRIS_KEYSTORE_PATH: ${{ inputs.publish_release && format('{0}/tomris-release.jks', runner.temp) || '' }}
+          TOMRIS_KEYSTORE_PASSWORD: ${{ inputs.publish_release && secrets.TOMRIS_KEYSTORE_PASSWORD || '' }}
+          TOMRIS_KEY_ALIAS: ${{ inputs.publish_release && secrets.TOMRIS_KEY_ALIAS || '' }}
+          TOMRIS_KEY_PASSWORD: ${{ inputs.publish_release && secrets.TOMRIS_KEY_PASSWORD || '' }}
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018"
           export NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
-          ../frontend/node_modules/.bin/tauri android build --apk --debug --target aarch64
+          if [[ "$PUBLISH_RELEASE" == "true" ]]; then
+            ../frontend/node_modules/.bin/tauri android build --apk --target aarch64
+            apk="src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk"
+            test -s "$apk" || { echo "::error::Signed release APK not found at $apk"; exit 1; }
+            mkdir -p "$RUNNER_TEMP/tomris-apk"
+            cp "$apk" "$RUNNER_TEMP/tomris-apk/Tomris-Hatun-${VERSION}-arm64.apk"
+          else
+            ../frontend/node_modules/.bin/tauri android build --apk --debug --target aarch64
+            apk="src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk"
+            test -s "$apk" || { echo "::error::Debug APK not found at $apk"; exit 1; }
+            mkdir -p "$RUNNER_TEMP/tomris-apk"
+            cp "$apk" "$RUNNER_TEMP/tomris-apk/Tomris-Hatun-preview-debug.apk"
+          fi
 
       - uses: actions/upload-artifact@v6
         with:
           name: tomris-apk
-          path: android/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          path: ${{ runner.temp }}/tomris-apk/*.apk
           if-no-files-found: error
+
+  publish:
+    if: inputs.publish_release
+    needs: apk
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          name: tomris-apk
+          path: release-apk
+
+      - name: Publish signed Android release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.apk.outputs.version }}
+        run: |
+          set -euo pipefail
+          tag="android-v${VERSION}"
+          asset="release-apk/Tomris-Hatun-${VERSION}-arm64.apk"
+          test -s "$asset" || { echo "::error::Signed release APK not found: $asset"; exit 1; }
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Release $tag already exists. Increase android/src-tauri/tauri.conf.json version and rerun."
+            exit 1
+          fi
+          gh release create "$tag" "$asset" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Tomris Hatun v${VERSION}" \
+            --notes "Signed Android release built from ${GITHUB_SHA}."
