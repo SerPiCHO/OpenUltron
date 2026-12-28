@@ -68,10 +68,16 @@ it('looks by itself every six hours, and asks again a day after "Later"', () => 
 });
 
 it('a failed look is not remembered as done', async () => {
-  vi.stubGlobal('fetch', async () => ({ ok: false, status: 403 }));
+  const fetchMock = vi.fn()
+    .mockResolvedValueOnce({ ok: false, status: 403 })
+    .mockResolvedValueOnce({ ok: true, json: async () => [release('android-v1.0.5', 'U-arm64.apk')] });
+  vi.stubGlobal('fetch', fetchMock);
   await expect(findUpdate({ ...phone, ready: '' })).rejects.toThrow('403');
+  expect(fetchMock).toHaveBeenLastCalledWith(
+    'https://api.github.com/repos/SerPiCHO/OpenUltron/releases?per_page=30',
+    expect.objectContaining({ headers: { Accept: 'application/vnd.github+json' } }),
+  );
   expect(checkIsDue()).toBe(true);
-  vi.stubGlobal('fetch', async () => ({ ok: true, json: async () => [release('android-v1.0.5', 'U-arm64.apk')] }));
   expect((await findUpdate({ ...phone, ready: '' }))?.version).toBe('1.0.5');
   expect(checkIsDue()).toBe(false);
   expect(lastFound(phone)?.version).toBe('1.0.5'); // after a restart too
