@@ -51,6 +51,29 @@ jobs:
           edit(page, "function cleanForSpeech(text: string, creator = ''): string {", "$&\n  text = text.replace(/Ultron/gi, 'Tomris Hatun');");
 
           edit('android/src-tauri/gen/android/app/src/main/res/values/strings.xml', />"Ultron"</g, '>"Tomris Hatun"<');
+          edit("frontend/src/components/PhoneUpdate.tsx", "'Couldn’t reach GitHub. Check your internet and try again.'", () => "'GitHub’a ulaşılamadı. İnternetinizi kontrol edip tekrar deneyin.'");
+          edit("frontend/src/components/PhoneUpdate.tsx", "'Close, the download goes on'", () => "'Kapat, indirme sürer'");
+          edit("frontend/src/components/PhoneUpdate.tsx", ": 'Close'}", () => ": 'Kapat'}");
+          edit("frontend/src/components/PhoneUpdate.tsx", "'Download' : undefined", () => "'İndirme' : undefined");
+          edit("frontend/src/components/PhoneUpdate.tsx", "<h2 id=\"up-title\">Ultron {s.update.version} is here</h2>", () => "<h2 id=\"up-title\">{s.update.version} sürümü çıktı</h2>");
+          edit("frontend/src/components/PhoneUpdate.tsx", "You have {s.mine.split('-')[0]}. The download is {s.update.mb} MB.", () => "Sizde {s.mine.split('-')[0]} var. İndirme boyutu {s.update.mb} MB.");
+          edit("frontend/src/components/PhoneUpdate.tsx", "'Downloaded. Android asks you to confirm.'", () => "'İndirildi. Android onayınızı isteyecek.'");
+          edit("frontend/src/components/PhoneUpdate.tsx", "'Your settings, keys and memory stay. The first time, Android asks you to allow installs from Ultron.'", () => "'Ayarlarınız, anahtarlarınız ve hafıza korunur. İlk seferde Android kurulum izni ister.'");
+          edit("frontend/src/components/PhoneUpdate.tsx", "'Downloading' : step === 'ready' ? 'Install' : step === 'failed' ? 'Try again' : 'Install now'", () => "'İndiriliyor' : step === 'ready' ? 'Kur' : step === 'failed' ? 'Tekrar dene' : 'Şimdi kur'");
+          edit("frontend/src/components/PhoneUpdate.tsx", "{loading ? 'Hide' : 'Later'}", () => "{loading ? 'Gizle' : 'Sonra'}");
+          edit("frontend/src/components/PhoneUpdate.tsx", "'Checking…'", () => "'Denetleniyor…'");
+          edit("frontend/src/components/PhoneUpdate.tsx", "`Downloading ${s.update?.version}, ${s.percent}%`", () => "`${s.update?.version} indiriliyor, %${s.percent}`");
+          edit("frontend/src/components/PhoneUpdate.tsx", "`${s.update?.version} is ready for you`", () => "`${s.update?.version} sürümü hazır`");
+          edit("frontend/src/components/PhoneUpdate.tsx", "'You have the newest version'", () => "'En yeni sürüm sizde'");
+          edit("frontend/src/components/PhoneUpdate.tsx", "'Ultron looks for updates by itself'", () => "'Güncellemeler kendiliğinden denetlenir'");
+          edit("frontend/src/components/PhoneUpdate.tsx", "<b>Ultron {s.mine", () => "<b>Tomris Hatun {s.mine");
+          edit("frontend/src/components/PhoneUpdate.tsx", "{found ? 'Update' : 'Check for updates'}", () => "{found ? 'Güncelle' : 'Güncelleme denetle'}");
+          edit("frontend/src/components/PhoneSettings.tsx", "<h2 id=\"ps-new\">What’s new in {notes.version}</h2>", () => "<h2 id=\"ps-new\">{notes.version} sürümündeki yenilikler</h2>");
+          edit("frontend/src/components/PhoneSettings.tsx", "aria-label=\"Changes\"", () => "aria-label=\"Değişiklikler\"");
+          edit("frontend/src/components/PhoneSettings.tsx", ">Got it</button>", () => ">Anladım</button>");
+          edit("frontend/src/components/PhoneSettings.tsx", "<Row name=\"What’s new\" now=\"What changed in each version\"", () => "<Row name=\"Yenilikler\" now=\"Her sürümde neler değişti\"");
+          edit("frontend/src/components/PhoneSettings.tsx", "notes: 'What’s new',", () => "notes: 'Yenilikler',");
+          edit("frontend/src/lib/releaseNotes.ts", /export const NOTES: Notes\[\] = \[[\s\S]*?\n\];/, () => "export const NOTES: Notes[] = [\n  { version: '1.0.7', items: [[\"Rutinler\", \"Tek cümle birkaç iş yapar. İngilizce “When I say movie time, volume 40 and open Netflix” deyin, sonra sadece “Movie time” deyin.\"], [\"Görev öğretin\", \"“Let me teach you to …” deyip işi bir kez yapın. İstediğinizde yapay zekâ kullanmadan tekrarlar. Göndermeden, satın almadan veya silmeden önce sorar, parola öğrenmez.\"], [\"Yalnızca Google anahtarıyla Pilot\", \"Google’ın ilk yapay zekâsı yoğunsa Pilot ikincisine sorar.\"], [\"Daha açık hatalar\", \"Pilot hangi hatada durduğunu söyler.\"], [\"Düzeltildi\", \"Kendi kurallarını artık sesli okumaz.\"]] },\n  { version: '1.0.6', items: [[\"Uygulama içinden güncelleme\", \"Yeni sürüm çıkınca haber verir ve siz isteyince kurar.\"], [\"Yeni Ayarlar\", \"Her konunun kendi sayfası var.\"], [\"Seçtiğiniz ses\", \"Kadın veya erkek seçimi telefonun sesleri için de geçerli.\"], [\"Diliniz\", \"Konuştuğunuz dilde cevap verir.\"], [\"Görünüm\", \"Varsayılan görünüm sinir küresi. Ayarlar’dan başkasını seçebilirsiniz.\"], [\"Daha hızlı Pilot\", \"Söylediğiniz uygulamayı hemen açar ve uzun isteklerin her bölümünü yapar.\"], [\"Düzeltildi\", \"Az bellekli telefonlarda siyah ekran sorunu giderildi.\"]] },\n  { version: '1.0.4', items: [[\"Pilot uygulamaların içinde çalışır\", \"Dokunur, kaydırır, yazar. Paylaşmadan, göndermeden, satın almadan veya silmeden önce sorar.\"], [\"Bilgisayarsız cevaplar\", \"Hava durumu, haberler ve web araması.\"], [\"Hafıza\", \"Bir bilgiyi hatırlamasını söyleyin, sonra sorun.\"], [\"Zamanlayıcı, alarm, hatırlatıcı\", \"Saat uygulamanız yalnızca alarm kabul etse de çalışır.\"]] },\n  { version: '1.0.3', items: [[\"Anlık komutlar\", \"Alarm, zamanlayıcı, müzik, ses, fener, arama ve uygulama açma; anahtar gerekmez.\"]] },\n  { version: '1.0.2', items: [[\"Pilot\", \"Nişangâha dokunup ne yapılacağını söyleyin.\"], [\"Daha güvenli anahtarlar\", \"Anahtarlar telefonda şifreli saklanır.\"]] },\n  { version: '1.0.1', items: [[\"Telefonunuzda asistan\", \"Konuşun, yazın veya kameradan bir şey gösterin.\"]] },\n];");
           JS
           node "$RUNNER_TEMP/tr.cjs"
 
